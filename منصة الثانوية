@@ -1,0 +1,323 @@
+---
+
+✨ ملف index.html
+html
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>منصة المدرسة</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="script.js"></script>
+</head>
+<body>
+  <h1>منصة المدرسة</h1>
+
+  <!-- تسجيل الدخول -->
+  <section id="login">
+    <input type="text" id="code" placeholder="ادخل الرمز">
+    <button onclick="login()">دخول</button>
+  </section>
+
+  <!-- رسالة ترحيب -->
+  <section id="welcome" style="display:none;">
+    <h2 id="welcomeMessage"></h2>
+  </section>
+
+  <!-- الاستطلاع -->
+  <section id="poll" style="display:none;">
+    <h2 id="pollQuestion">هل تحبين مادة الرياضيات؟</h2>
+    <button onclick="vote('yes')">نعم</button>
+    <button onclick="vote('no')">لا</button>
+    <p id="pollResult"></p>
+    <div id="pollEdit" style="display:none;">
+      <input type="text" id="newQuestion" placeholder="اكتبي سؤال جديد">
+      <button onclick="updatePoll()">تحديث الاستطلاع</button>
+    </div>
+  </section>
+
+  <!-- الجدول -->
+  <section id="schedule" style="display:none;">
+    <h2>الجدول الأسبوعي</h2>
+    <img id="scheduleImage" src="" style="max-width:100%; display:none;">
+    <div id="scheduleUpload" style="display:none;">
+      <input type="file" id="uploadInput" accept="image/*">
+      <button onclick="uploadSchedule()">رفع الجدول</button>
+    </div>
+  </section>
+
+  <!-- المنتدى -->
+  <section id="forum" style="display:none;">
+    <h2>منتدى المدرسة</h2>
+    <textarea id="comment" placeholder="اكتبي تعليقك هنا"></textarea>
+    <button onclick="postComment()">إرسال</button>
+    <div id="comments"></div>
+  </section>
+
+  <!-- الإعلانات -->
+  <section id="announcements" style="display:none;">
+    <h2>إعلانات المدرسة</h2>
+    <div id="announcementList"></div>
+    <div id="announcementEdit" style="display:none;">
+      <textarea id="newAnnouncement" placeholder="اكتبي الإعلان هنا"></textarea>
+      <button onclick="addAnnouncement()">إضافة إعلان</button>
+    </div>
+  </section>
+
+  <!-- الملفات -->
+  <section id="files" style="display:none;">
+    <h2>ملفات المدرسة</h2>
+    <div id="fileList"></div>
+    <div id="fileUpload" style="display:none;">
+      <input type="file" id="pdfInput" accept="application/pdf">
+      <button onclick="uploadPDF()">رفع ملف PDF</button>
+    </div>
+  </section>
+
+  <!-- الدرجات -->
+  <section id="grades" style="display:none;">
+    <h2>الدرجات</h2>
+    <div id="gradesContainer"></div>
+    <div id="gradesUpload" style="display:none;">
+      <input type="file" id="gradesInput" accept="image/*">
+      <input type="text" id="gradesClass" placeholder="اكتبي اسم الشعبة">
+      <button onclick="uploadGrades()">رفع صورة الدرجات</button>
+    </div>
+  </section>
+
+  <!-- لوحة تحكم المالكة -->
+  <section id="ownerPanel" style="display:none;">
+    <h2>لوحة تحكم المالكة</h2>
+    <button onclick="manageCodes()">إدارة الرموز</button>
+    <button onclick="viewStats()">عرض الإحصائيات</button>
+    <button onclick="pausePlatform()">إيقاف المنصة مؤقتًا</button>
+    <button onclick="viewLogs()">عرض سجل النشاطات</button>
+    <button onclick="downloadLogs()">تنزيل سجل النشاطات كملف PDF</button>
+    <div id="activityLog"></div>
+  </section>
+</body>
+</html>
+
+
+`javascript
+let currentUser = "";
+let votes = { yes: 0, no: 0 };
+let activityLog = [];
+let gradesImages = {};
+let announcements = [];
+let files = {};
+
+function addLog(action) {
+  const time = new Date().toLocaleString();
+  activityLog.push(time + " - " + action);
+}
+
+// تسجيل الدخول
+function login() {
+  const code = document.getElementById("code").value;
+  let message = "";
+
+  if (code === "OWNER-MANSOUR") {
+    message = "مرحباً بمالكة المنصة!";
+    currentUser = "owner";
+    showSections();
+    document.getElementById("ownerPanel").style.display = "block";
+    document.getElementById("pollEdit").style.display = "block";
+    document.getElementById("scheduleUpload").style.display = "block";
+    document.getElementById("announcementEdit").style.display = "block";
+    document.getElementById("fileUpload").style.display = "block";
+    document.getElementById("gradesUpload").style.display = "block";
+    addLog("المالكة دخلت إلى المنصة");
+  }
+  else if (code === "TEACHER-MANSOUR") {
+    message = "مرحباً بالمعلمة!";
+    currentUser = "teacher";
+    showSections();
+    document.getElementById("pollEdit").style.display = "block";
+    document.getElementById("scheduleUpload").style.display = "block";
+    document.getElementById("announcementEdit").style.display = "block";
+    document.getElementById("fileUpload").style.display = "block";
+    document.getElementById("gradesUpload").style.display = "block";
+    addLog("المعلمة دخلت إلى المنصة");
+  }
+  else {
+    message = "مرحباً بالطالبات!";
+    currentUser = "student";
+    showSections();
+    addLog("طالبة دخلت إلى المنصة");
+  }
+
+  document.getElementById("welcomeMessage").textContent = message;
+  document.getElementById("welcome").style.display = "block";
+}
+
+// عرض الأقسام
+function showSections() {
+  document.getElementById("poll").style.display = "block";
+  document.getElementById("schedule").style.display = "block";
+  document.getElementById("forum").style.display = "block";
+  document.getElementById("announcements").style.display = "block";
+  document.getElementById("files").style.display = "block";
+  document.getElementById("grades").style.display = "block";
+}
+
+// الاستطلاع
+function vote(choice) {
+  votes[choice]++;
+  document.getElementById("pollResult").textContent = "نعم: " + votes.yes + " | لا: " + votes.no;
+  addLog("تم التصويت: " + choice);
+}
+
+function updatePoll() {
+  const newQ = document.getElementById("newQuestion").value;
+  if (newQ.trim() !== "") {
+    document.getElementById("pollQuestion").textContent = newQ;
+    votes = { yes: 0, no: 0 };
+    document.getElementById("pollResult").textContent = "";
+    addLog("تم تحديث الاستطلاع");
+  }
+}
+
+// الجدول
+function uploadSchedule() {
+  const file = document.getElementById("uploadInput").files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById("scheduleImage").src = e.target.result;
+      document.getElementById("scheduleImage").style.display = "block";
+      addLog("تم رفع صورة الجدول");
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+// المنتدى
+function postComment() {
+  const comment = document.getElementById("comment").value;
+  if (comment.trim() !== "") {
+    const div = document.createElement("div");
+    div.textContent = comment;
+
+    if (currentUser === "teacher" || currentUser === "owner") {
+      const editBtn = document.createElement("button");
+      editBtn.textContent = "تعديل";
+      editBtn.onclick = () => {
+        const newText = prompt("اكتبي النص الجديد:", div.textContent);
+        if (newText && newText.trim() !== "") {
+          div.textContent = newText;
+          div.appendChild(editBtn);
+          div.appendChild(deleteBtn);
+          addLog("تم تعديل تعليق");
+        }
+      };
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "حذف";
+      deleteBtn.onclick = () => {
+        div.remove();
+        addLog("تم حذف تعليق");
+      };
+
+      div.appendChild(editBtn);
+      div.appendChild(deleteBtn);
+    }
+
+    document.getElementById("comments").appendChild(div);
+    document.getElementById("comment").value = "";
+    addLog("تمت إضافة تعليق جديد");
+  }
+}
+
+// الإعلانات
+function addAnnouncement() {
+  const text = document.getElementById("newAnnouncement").value;
+  if (text.trim() !== "") {
+    announcements.push(text);
+    renderAnnouncements();
+    document.getElementById("newAnnouncement").value = "";
+    addLog("تمت إضافة إعلان جديد");
+  }
+}
+
+function renderAnnouncements() {
+  const list = document.getElementById("announcementList");
+  list.innerHTML = "";
+  announcements.forEach(a => {
+    const div = document.createElement("div");
+    div.textContent = a;
+    list.appendChild(div);
+  });
+}
+
+// الملفات
+function uploadPDF() {
+  const file = document.getElementById("pdfInput").files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const link = document.createElement("a");
+      link.href = e.target.result;
+      link.textContent = file.name;
+      link.target = "_blank";
+      document.getElementById("fileList").appendChild(link);
+      addLog("تم رفع ملف PDF: " + file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+// الدرجات
+function uploadGrades() {
+  const file = document.getElementById("gradesInput").files[0];
+  const className = document.getElementById("gradesClass").value;
+  if (file && className.trim() !== "") {
+    const reader = new FileReader();
+    reader.onload = e => {
+      gradesImages[className] = e.target.result;
+      renderGrades();
+      addLog("تم رفع درجات للشعبة: " + className);
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function renderGrades() {
+  const container = document.getElementById("gradesContainer");
+  container.innerHTML = "";
+  for (const cls in gradesImages) {
+    const img = document.createElement("img");
+    img.src = gradesImages[cls];
+    img.style.maxWidth = "100%";
+    const title = document.createElement("h3");
+    title.textContent = "الشعبة: " + cls;
+    container.appendChild(title);
+    container.appendChild(img);
+  }
+}
+
+// سجل النشاطات
+function viewLogs() {
+  const logDiv = document.getElementById("activityLog");
+  logDiv.innerHTML = "";
+  activityLog.forEach(l => {
+    const p = document.createElement("p");
+    p.textContent = l;
+    logDiv.appendChild(p);
+  });
+}
+
+function downloadLogs() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let y = 10;
+  activityLog.forEach(l => {
+    doc.text(l, 10, y);
+    y += 10;
+  });
+  doc.save("activity-log.pdf");
+}
+`
+
+---
+
